@@ -55,6 +55,25 @@ describe('tryMove', function() {
         }
     });
 
+    it('reuses cached neighbors for standard boards after switching sizes', function() {
+        // A single captured stone is the immutable coordinate from the neighbor list.
+        const capture = size => tryMove(position(['ab'], ['aa'], size), point('ba'), BLACK).captured.first();
+        const sizes = [9, 13, 19];
+        const corners = sizes.map(capture);
+        capture(5);
+        capture(7);
+        sizes.forEach((size, i) => assert.strictEqual(capture(size), corners[i]));
+    });
+
+    it('keeps custom sizes separate even when two points have the same index', function() {
+        // Both points have index 24. Only the corner has no liberties.
+        const five = position([], ['de', 'ed'], 5);
+        const seven = position([], ['de', 'ed'], 7);
+        assert.strictEqual(tryMove(five, point('ee'), BLACK), null);
+        checkMove(seven, 'dd', BLACK);
+        assert.strictEqual(tryMove(five, point('ee'), BLACK), null);
+    });
+
     it('checks the liberties of the whole friendly group before rejecting suicide', function() {
         const blocked = position(['aa'], ['ab', 'bb', 'ca']);
         assert.strictEqual(tryMove(blocked, point('ba'), BLACK), null);

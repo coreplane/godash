@@ -193,17 +193,22 @@ export function addMoveAndReturnKilledNoCheck(board, coordinate, color) {
     return [removeStones(board, killed).setIn(['moves', coordinate], color), killed];
 }
 
-// Cache only geometry for one board size at a time. Keep the traversal
-// order of adjacentCoordinates so captures follow the usual removal order.
-let neighborSize;
-let neighbors;
+// Keep lazy neighbor lists for the standard sizes and just the last custom
+// size, so opening an unusual board never evicts a standard board's geometry.
+const standardNeighbors = {9: [], 13: [], 19: []};
+let customNeighbors = {};
 function moveNeighbors(board, point) {
-    if (neighborSize !== board.dimensions) {
-        neighborSize = board.dimensions;
-        neighbors = [];
+    const size = board.dimensions;
+    let neighbors = standardNeighbors[size];
+    if (!neighbors) {
+        if (customNeighbors.size !== size) {
+            customNeighbors = {size, points: []};
+        }
+        neighbors = customNeighbors.points;
     }
-    const index = point.y * neighborSize + point.x;
+    const index = point.y * size + point.x;
     if (!neighbors[index]) {
+        // Preserve the traversal order used for captures.
         neighbors[index] = adjacentCoordinates(board, point).toArray();
     }
     return neighbors[index];
