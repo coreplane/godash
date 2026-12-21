@@ -55,6 +55,13 @@ export declare function addMoveAndReturnKilled(board: Board, coordinate: Coordin
 
 export declare function addMoveAndReturnKilledNoCheck(board: Board, coordinate: Coordinate, color: Color): [Board, Set<Coordinate>];
 
+/** The caller checks turn order and any ko restriction from the previous move. */
+export declare function tryMove(board: Board, coordinate: Coordinate, color: Color): {
+    board: Board;
+    captured: Set<Coordinate>;
+    followupKo: Coordinate | null;
+} | null;
+
 export declare function placeStone(board: Board, coordinate: Coordinate, color: Color, force?: boolean): Board;
 
 export declare function placeStones(board: Board, coordinates: Coordinate[], color: Color, force?: boolean): Board;

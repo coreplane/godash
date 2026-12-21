@@ -126,6 +126,37 @@ toAsciiBoard(killed);
 //    +O+
 ```
 
+### tryMove
+
+---
+
+```javascript
+godash.tryMove(board, coordinate, color)
+```
+
+Checks and plays one stone on a legal position without changing the input
+[board](#board_1). Returns `null` for an invalid color, a non-integer,
+off-board or occupied point, or suicide.
+
+On success the result contains the new `board`, an [Immutable.Set][imm-set]
+of `captured` coordinates, and `followupKo`. This last field is the point
+that simple [ko][ko-rule] forbids on the next turn, or `null`.
+
+The caller tracks turns and history. Check the previous ko point before
+calling `tryMove`, clear it on a pass, and enforce superko separately if
+the rules require it.
+
+```javascript
+var corner = new godash.Coordinate(0, 0);
+var board = new godash.Board(9, corner, godash.WHITE,
+    new godash.Coordinate(0, 1), godash.BLACK);
+var result = godash.tryMove(board, new godash.Coordinate(1, 0), godash.BLACK);
+
+result.captured.has(corner);   // true
+result.board.moves.has(corner); // false
+result.followupKo;             // null
+```
+
 ### constructBoard
 
 ---
