@@ -24,6 +24,7 @@ export {
     removeStone,
     removeStones,
     toAsciiBoard,
+    tryMove,
 } from './board';
 
 export {

@@ -29,6 +29,7 @@ import {
     removeStone,
     removeStones,
     toAsciiBoard,
+    tryMove,
 } from './board';
 
 export default {
@@ -60,4 +61,5 @@ export default {
     sgfPointToCoordinate,
     sgfToJS,
     toAsciiBoard,
+    tryMove,
 };

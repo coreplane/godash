@@ -193,6 +193,85 @@ export function addMoveAndReturnKilledNoCheck(board, coordinate, color) {
     return [removeStones(board, killed).setIn(['moves', coordinate], color), killed];
 }
 
+// Keep lazy neighbor lists for the standard sizes and just the last custom
+// size, so opening an unusual board never evicts a standard board's geometry.
+const standardNeighbors = {9: [], 13: [], 19: []};
+let customNeighbors = {};
+function moveNeighbors(board, point) {
+    const size = board.dimensions;
+    let neighbors = standardNeighbors[size];
+    if (!neighbors) {
+        if (customNeighbors.size !== size) {
+            customNeighbors = {size, points: []};
+        }
+        neighbors = customNeighbors.points;
+    }
+    const index = point.y * size + point.x;
+    if (!neighbors[index]) {
+        // Preserve the traversal order used for captures.
+        neighbors[index] = adjacentCoordinates(board, point).toArray();
+    }
+    return neighbors[index];
+}
+
+// Treat the move as occupied without building a temporary board. For the
+// player's own group the search starts at the proposed move itself.
+function hasOtherLiberty(board, start, color, move) {
+    const pending = [start];
+    let seen = Set.of(start);
+    while (pending.length) {
+        const adjacent = moveNeighbors(board, pending.pop());
+        for (const point of adjacent) {
+            const stone = board.moves.get(point, EMPTY);
+            if (stone === EMPTY && !point.equals(move)) {
+                return true;
+            }
+            if (stone === color && !seen.has(point)) {
+                seen = seen.add(point);
+                pending.push(point);
+            }
+        }
+    }
+    return false;
+}
+
+// The caller enforces turn order and any ko restriction from the previous move.
+export function tryMove(board, coordinate, color) {
+    const opponent = oppositeColor(color);
+    if (!opponent || !(coordinate instanceof Coordinate)) {
+        return null;
+    }
+    const {x, y} = coordinate;
+    if (!isInteger(x) || !isInteger(y) || x < 0 || y < 0 ||
+        x >= board.dimensions || y >= board.dimensions || board.moves.has(coordinate)) {
+        return null;
+    }
+
+    const adjacent = moveNeighbors(board, coordinate);
+    let captured = Set();
+    for (const point of adjacent) {
+        if (board.moves.get(point) === opponent && !captured.has(point) &&
+            !hasOtherLiberty(board, point, opponent, coordinate)) {
+            // Use the original group order on captures and remove before
+            // inserting so existing snapshot hashes remain reproducible.
+            captured = captured.union(group(board, point));
+        }
+    }
+    if (captured.isEmpty() && !hasOtherLiberty(board, coordinate, color, coordinate)) {
+        return null;
+    }
+
+    // Only an isolated stone with the captured point as its sole liberty
+    // can be immediately recaptured to restore the previous position.
+    const ko = captured.size === 1 && adjacent.every(p => board.moves.get(p) === opponent);
+    const remaining = captured.isEmpty() ? board : removeStones(board, captured);
+    return {
+        board: remaining.setIn(['moves', coordinate], color),
+        captured,
+        followupKo: ko ? captured.first() : null,
+    };
+}
+
 export function addMove(board, coordinate, color) {
     return addMoveAndReturnKilled(board, coordinate, color)[0];
 }
