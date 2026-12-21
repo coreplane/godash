@@ -47,15 +47,20 @@ export declare function isLegalWhiteMove(board: Board, coordinate: Coordinate): 
 
 export declare function removeStone(board: Board, coordinate: Coordinate): Board;
 
-export declare function removeStones(board: Board, coordinates: Coordinate[]): Board;
+export declare function removeStones(board: Board, coordinates: Coordinate[] | Set<Coordinate>): Board;
 
 export declare function addMove(board: Board, coordinate: Coordinate, color: Color): Board;
 
 export declare function addMoveAndReturnKilled(board: Board, coordinate: Coordinate, color: Color): [Board, Set<Coordinate>];
 
+/** Apply a recorded move without enforcing legality, for example when replaying a lesson. */
 export declare function addMoveAndReturnKilledNoCheck(board: Board, coordinate: Coordinate, color: Color): [Board, Set<Coordinate>];
 
-/** The caller checks turn order and any ko restriction from the previous move. */
+/**
+ * Play on a legal position where every group has a liberty. Use a Coordinate
+ * from this copy of godash. Returns null for an invalid move or coordinate.
+ * The caller enforces turn order, the previous ko restriction and superko.
+ */
 export declare function tryMove(board: Board, coordinate: Coordinate, color: Color): {
     board: Board;
     captured: Set<Coordinate>;

@@ -1,5 +1,6 @@
 import assert from 'assert';
 import godash from '../src';
+import packaged from '..';
 
 const {
     BLACK, WHITE, Board, Coordinate, tryMove, addMoveAndReturnKilled,
@@ -80,6 +81,15 @@ describe('tryMove', function() {
         checkMove(position(['aa'], ['bb', 'ca']), 'ba', BLACK);
     });
 
+    it('allows a recorded lesson to demonstrate a suicide that live play rejects', function() {
+        const board = position([], ['ab', 'ba']);
+        const move = point('aa');
+        assert.strictEqual(tryMove(board, move, BLACK), null);
+        const [replayed, captured] = godash.addMoveAndReturnKilledNoCheck(board, move, BLACK);
+        assert.strictEqual(replayed.moves.get(move), BLACK);
+        assert.ok(captured.isEmpty());
+    });
+
     it('allows a capture with no other liberty and identifies the ko point', function() {
         const board = position(['fe', 'ef', 'de'], ['ee', 'dd', 'fd', 'ec']);
         const result = checkMove(board, 'ed', BLACK);
@@ -101,7 +111,9 @@ describe('tryMove', function() {
 
     it('captures two separate groups on the edge', function() {
         const board = position(['ab', 'da', 'cb'], ['aa', 'ca']);
-        assert.strictEqual(checkMove(board, 'ba', BLACK).captured.size, 2);
+        const {captured} = checkMove(board, 'ba', BLACK);
+        assert.strictEqual(captured.size, 2);
+        assert.ok(godash.removeStones(board, captured).equals(position(['ab', 'da', 'cb'], [])));
     });
 
     it('finds a distant liberty and captures the chain only when it is filled', function() {
@@ -119,4 +131,42 @@ describe('tryMove', function() {
             board = checkMove(board, move, i % 2 ? WHITE : BLACK).board;
         });
     });
+});
+
+describe('packaged tryMove', function() {
+    for (const size of [5, 9, 13, 19]) {
+        it(`matches the existing move functions in a seeded ${size}x${size} game`, function() {
+            let expected = new Board(size);
+            let actual = new packaged.Board(size);
+            let color = BLACK;
+            let ko = null;
+            // Park-Miller with a fixed seed exercises captures, ko and rejected moves.
+            let seed = 42;
+            for (let i = 0; i < 2 * size * size; i++) {
+                seed = seed * 16807 % 2147483647;
+                const index = seed % (size * size);
+                const coord = new Coordinate(index % size, Math.floor(index / size));
+                if (ko && ko.equals(coord)) continue;
+
+                const label = `attempt ${i + 1}, ${color} at ${coordinateToSgfPoint(coord)}`;
+                const result = packaged.tryMove(actual, new packaged.Coordinate(coord.x, coord.y), color);
+                if (expected.moves.has(coord) || !godash.isLegalMove(expected, coord, color)) {
+                    assert.strictEqual(result, null, label);
+                    continue;
+                }
+
+                const [next, captured] = godash.addMoveAndReturnKilledNoCheck(expected, coord, color);
+                ko = followupKo(expected, coord, color);
+                assert.ok(result, label);
+                assert.deepStrictEqual(entries(result.board), entries(next), label);
+                assert.deepStrictEqual(result.captured.toArray().map(coordinateToSgfPoint),
+                    captured.toArray().map(coordinateToSgfPoint), label);
+                assert.strictEqual(result.followupKo && coordinateToSgfPoint(result.followupKo),
+                    ko && coordinateToSgfPoint(ko), label);
+                expected = next;
+                actual = result.board;
+                color = godash.oppositeColor(color);
+            }
+        });
+    }
 });

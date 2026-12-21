@@ -134,9 +134,13 @@ toAsciiBoard(killed);
 godash.tryMove(board, coordinate, color)
 ```
 
-Checks and plays one stone on a legal position without changing the input
-[board](#board_1). Returns `null` for an invalid color, a non-integer,
-off-board or occupied point, or suicide.
+Checks and plays one stone without changing the input [board](#board_1).
+The starting position must be legal. In particular, every group must have
+at least one liberty for the simple ko calculation to be reliable.
+
+Use a [Coordinate](#coordinate) from the same copy of godash as `tryMove`.
+The function returns `null` for a coordinate from another copy, an invalid
+color, a non-integer, off-board or occupied point, or suicide.
 
 On success the result contains the new `board`, an [Immutable.Set][imm-set]
 of `captured` coordinates, and `followupKo`. This last field is the point
@@ -156,6 +160,20 @@ result.captured.has(corner);   // true
 result.board.moves.has(corner); // false
 result.followupKo;             // null
 ```
+
+### addMoveAndReturnKilledNoCheck
+
+---
+
+```javascript
+godash.addMoveAndReturnKilledNoCheck(board, coordinate, color)
+```
+
+Applies a recorded move and returns `[newBoard, captured]`, where `captured`
+is an [Immutable.Set][imm-set] of coordinates. This skips legality checks so
+an SGF loader can replay a lesson that demonstrates an illegal move. Check
+the color and board bounds before calling it, and handle passes and setup
+stones separately. Use [tryMove](#trymove) to validate live play.
 
 ### constructBoard
 
@@ -653,7 +671,8 @@ Makes several coordinates empty on the board.
 #### Arguments
 
 * `board` [`(Board)`](#board_1): Board from which to remove the stones.
-* `coordinate` [`(Array)`][array]: Location of the stones.
+* `coordinates` accepts an [Array][array] or [Immutable.Set][imm-set] of
+  [coordinates](#coordinate), including the `captured` set from [tryMove](#trymove).
 
 #### Returns
 
